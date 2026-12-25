@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glimmer Path — a calm light puzzle that respects you</title>
+  <meta name="description" content="Glimmer Path is a calm laser and mirror puzzle for Android (iOS later). Turn mirrors, mix colours of light, light every ring. No energy, no timers, no account. Short skippable ads only between some levels; one purchase removes them.">
+  <meta name="theme-color" content="#15181a">
+    <meta property="og:title" content="Glimmer Path — a calm light puzzle that respects you">
+  <meta property="og:description" content="Turn mirrors, mix light, light every ring. No energy, no timers, no account. Short skippable ads only between some levels — never mid-puzzle.">
+  <meta property="og:image" content="feature_graphic.png">
+  <meta property="og:type" content="website">
+    <link rel="icon" href="app_icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="app_icon.png">
+  <style>
+    /* The game's own colours and lettering (lib/ui/theme/). */
+    @font-face { font-family: "Grenze Gotisch"; src: url(fonts/GrenzeGotisch.ttf); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: "Grenze"; src: url(fonts/Grenze.ttf); font-weight: 100 900; font-display: swap; }
+    :root {
+      --bg: #15181a;
+      --panel: #1c2327;
+      --panel-2: #232c31;
+      --line: #3a454b;
+      --text: #edf3f6;
+      --dim: #b9c6cd;
+      --accent: #f07a98;
+      --accent-soft: rgba(232, 71, 110, 0.18);
+      --stone: #8c1836;
+      --yellow: #e9d93a;
+      --red: #f5301a;
+      --green: #6dc274;
+      --blue: #6b78ff;
+      --radius: 3px;
+      --max: 1080px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: linear-gradient(#15181a, #1d2124 45%, #131618);
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Grenze", Georgia, serif;
+      font-size: 1.18rem;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover, a:focus { text-decoration: underline; }
+    img { max-width: 100%; height: auto; display: block; }
+    h1, h2, h3 { font-family: "Grenze Gotisch", Georgia, serif; line-height: 1.1; margin: 0 0 0.5em; }
+    h1 { font-size: clamp(2.6rem, 8vw, 4.6rem); font-weight: 600; text-shadow: 0 2px 0 #090b0c, 0 0 34px rgba(230, 240, 245, 0.28); }
+    h2 { font-size: clamp(1.9rem, 5vw, 2.9rem); font-weight: 600; }
+    h3 { font-size: 1.45rem; font-weight: 600; }
+    p { margin: 0 0 1em; }
+    .dim { color: var(--dim); }
+    .wrap { width: min(100% - 32px, var(--max)); margin: 0 auto; }
+    section { padding: 56px 0; }
+    .eyebrow { display: inline-block; color: var(--accent); font-weight: 600; font-size: 1.05rem; margin-bottom: 6px; }
+
+    /* Header */
+    header.top {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(18, 23, 26, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-family: "Grenze Gotisch", Georgia, serif; font-weight: 600; font-size: 1.4rem; color: var(--text); }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; }
+    .nav nav { display: flex; gap: 14px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+    .nav nav::-webkit-scrollbar { display: none; }
+    .nav nav a { color: var(--dim); font-size: 1.05rem; padding: 6px 2px; }
+    .nav nav a:hover { color: var(--text); text-decoration: none; }
+
+    /* Hero */
+    .hero { position: relative; padding: 64px 0 40px; text-align: center; overflow: hidden; }
+    .hero .orb {
+      position: absolute; inset: auto; width: 70vw; max-width: 720px; aspect-ratio: 1; border-radius: 50%;
+      left: 50%; top: -10%; transform: translateX(-50%);
+      background: radial-gradient(closest-side, rgba(232, 71, 110, 0.26), rgba(232, 71, 110, 0));
+      pointer-events: none;
+    }
+    .hero .icon { width: 128px; height: 128px; margin: 0 auto 22px; border-radius: 30px; box-shadow: 0 10px 50px rgba(154, 18, 54, 0.55); }
+    .hero p.lead { font-size: clamp(1.05rem, 2.4vw, 1.3rem); color: var(--dim); max-width: 640px; margin: 0 auto 26px; }
+    .beam {
+      position: relative; height: 4px; width: min(80%, 520px); margin: 0 auto 30px; border-radius: 4px;
+      background: linear-gradient(90deg, var(--red), var(--yellow) 50%, var(--green));
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.25);
+    }
+    .beam::after {
+      content: ""; position: absolute; top: -8px; left: 50%; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%;
+      border: 3px solid var(--yellow); background: #ffffff; box-shadow: 0 0 24px var(--yellow);
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 14px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 22px; border-radius: 0;
+      border: 3px solid; border-color: #d0486b #6d1029 #4a0a1b #a62a4b;
+      background: var(--stone); color: #ffffff; font-family: "Grenze Gotisch", Georgia, serif; font-size: 1.35rem; font-weight: 600; box-shadow: 0 0 0 3px #090b0c;
+    }
+    .badge.alt { background: linear-gradient(#37434a, #232c31); color: var(--text); border-color: #6a7880 #313b41 #1b2226 #4c5960; }
+    .badge:hover { text-decoration: none; filter: brightness(1.08); }
+    .meta { color: var(--dim); font-size: 1.05rem; }
+
+    /* Cards */
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+    }
+    .card h3 { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 12px currentColor; }
+    .dot.r { background: var(--red); color: var(--red); }
+    .dot.g { background: var(--green); color: var(--green); }
+    .dot.b { background: var(--blue); color: var(--blue); }
+    .dot.y { background: var(--yellow); color: var(--yellow); }
+    .dot.v { background: var(--accent); color: var(--accent); }
+    .card p { color: var(--dim); margin: 0; }
+
+    /* Promise */
+    .promise { background: linear-gradient(180deg, rgba(232, 71, 110, 0.07), rgba(232, 71, 110, 0)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .promise ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .promise li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+    .promise li strong { display: block; font-family: "Grenze Gotisch", Georgia, serif; font-weight: 600; font-size: 1.45rem; margin-bottom: 6px; }
+    .promise li span { color: var(--dim); }
+
+    /* Steps */
+    .steps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); counter-reset: step; }
+    .step { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+    .step::before {
+      counter-increment: step; content: counter(step);
+      display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent); font-weight: 600; margin-bottom: 12px;
+    }
+    .mix { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-weight: 700; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: 1.05rem; }
+
+    /* Screens strip */
+    .strip { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 0 14px; -webkit-overflow-scrolling: touch; }
+    .strip figure { flex: 0 0 min(72vw, 280px); margin: 0; scroll-snap-align: start; }
+    .strip img { border-radius: 10px; border: 2px solid #6f7c84; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45); aspect-ratio: 1206 / 2622; object-fit: cover; background: var(--panel); }
+    .strip figcaption { color: var(--dim); font-size: 1.05rem; margin-top: 8px; }
+
+    /* Share card */
+    pre.share {
+      background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; overflow-x: auto;
+      font: 0.95rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); margin: 0 0 12px;
+    }
+
+    /* FAQ */
+    details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 10px; }
+    summary { cursor: pointer; font-weight: 600; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary::before { content: "+"; display: inline-block; width: 22px; color: var(--accent); font-weight: 800; }
+    details[open] summary::before { content: "–"; }
+    details p { color: var(--dim); margin: 10px 0 0; }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--line); padding: 30px 0 48px; color: var(--dim); font-size: 1.05rem; }
+    footer .links { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .beam::after { animation: drift 6s ease-in-out infinite; }
+      @keyframes drift { 0%, 100% { transform: translateX(-120px); } 50% { transform: translateX(120px); } }
+    }
+    @media (min-width: 720px) {
+      section { padding: 72px 0; }
+      .hero { padding: 88px 0 56px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="Glimmer Path home">
+        <img src="app_icon.png" alt="" width="34" height="34">
+        <span>Glimmer Path</span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#promise">Promise</a>
+        <a href="#how">How it plays</a>
+        <a href="#features">Features</a>
+        <a href="#screens">Screens</a>
+        <a href="#daily">Daily</a>
+        <a href="#premium">Premium</a>
+        <a href="#faq">FAQ</a>
+        <a href="#support">Support</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="orb" aria-hidden="true"></div>
+      <div class="wrap">
+        <img class="icon" src="app_icon.png" alt="Glimmer Path app icon: a round cut-glass window" width="128" height="128">
+        <h1>Turn mirrors. Mix light. Breathe.</h1>
+        <p class="lead">Glimmer Path is a calm light-beam puzzle for Android, with iOS to follow. Tap mirrors to steer glowing beams into rings; when beams meet, their colours add up. No energy, no timers, no account. Short skippable ads only between some levels — never mid-puzzle. One purchase removes them.</p>
+        <div class="beam" aria-hidden="true"></div>
+        <div class="badges">
+                    <a class="badge" href="#support" aria-label="App Store link placeholder">App Store — coming soon</a>
+          <a class="badge alt" href="#support" aria-label="Google Play link placeholder">Google Play — coming soon</a>
+        </div>
+        <p class="meta">Free · optional purchases, same prices for everyone · no account needed · Google Play first, iOS later</p>
+      </div>
+    </section>
+
+    <section id="promise" class="promise">
+      <div class="wrap">
+        <span class="eyebrow">The puzzle game that respects you</span>
+        <h2>Five promises, kept by design.</h2>
+        <ul>
+          <li><strong>Never an ad mid-puzzle.</strong><span>Short skippable ads only between some levels — never during a puzzle, never in the Daily board, never in your first minutes. One purchase removes them. Other videos start only when you ask for one: for a hint, a Reveal, a spin, or to open the next Zen windows.</span></li>
+          <li><strong>No energy, no timers.</strong><span>Play one level or thirty. Nothing stops you and nothing rushes you; there is no clock anywhere in the game.</span></li>
+          <li><strong>No account, no sign-in.</strong><span>The Journey and the Daily play without a connection — on a plane, underground, anywhere.</span></li>
+          <li><strong>Nothing decays.</strong><span>Come back after a month and your stones and awards are exactly where you left them. Only the Daily streak restarts, and that costs nothing else.</span></li>
+          <li><strong>Honest purchases.</strong><span>Glimmer Premium, once: unlimited hints and Reveals, all of Zen, and every ad gone. Zen alone, two small hint packs and a one-time Starter Pack if you want them. Same prices for everyone, no countdowns, no subscription, no loot boxes — and the daily Light Spin is never sold.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="how">
+      <div class="wrap">
+        <span class="eyebrow">How it plays</span>
+        <h2>One tap at a time.</h2>
+        <div class="steps">
+          <div class="step">
+            <h3>Tap a mirror to turn it.</h3>
+            <p class="dim">Beams re-route instantly with a soft glow. Mirrors have two orientations; splitters pass and bounce light at once.</p>
+          </div>
+          <div class="step">
+            <h3>Beams meet, colours add.</h3>
+            <p class="dim">Light mixes the opposite way to paint.</p>
+            <div class="mix">
+              <span class="chip"><i class="dot r"></i>red</span> + <span class="chip"><i class="dot g"></i>green</span> = <span class="chip"><i class="dot y"></i>yellow</span>
+            </div>
+            <div class="mix">
+              <span class="chip"><i class="dot r"></i>red</span> + <span class="chip"><i class="dot g"></i>green</span> + <span class="chip"><i class="dot b"></i>blue</span> = <span class="chip">white</span>
+            </div>
+          </div>
+          <div class="step">
+            <h3>Light every ring — exactly.</h3>
+            <p class="dim">A magenta ring needs red and blue and nothing else; too much colour is the wrong colour. Solve within par for three stones.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <span class="eyebrow">Features</span>
+        <h2>Endless, daily, or just quiet.</h2>
+        <div class="grid">
+          <div class="card"><h3><i class="dot v"></i>Journey</h3><p>Twelve chapters, twelve gemstones, from Ruby to Diamond, and then on without end. Every level you solve lights one pane of the stone's window.</p></div>
+          <div class="card"><h3><i class="dot y"></i>Daily Glimmer</h3><p>One board a day, identical for every player in the world. Keep a streak and share your result without spoilers.</p></div>
+          <div class="card"><h3><i class="dot g"></i>Zen</h3><p>Round windows of mirrors, six turning with one tap. Light one and it becomes stained glass that stays on your own wall. A short video opens three, one purchase opens them all.</p></div>
+          <div class="card"><h3><i class="dot b"></i>New pieces as you go</h3><p>Splitters, filters, portals, rings that must stay dark, colour wheels and a prism. One new idea at a time.</p></div>
+          <div class="card"><h3><i class="dot r"></i>25 awards</h3><p>Kept on your device and announced quietly. No accounts, no leaderboards.</p></div>
+          <div class="card"><h3><i class="dot v"></i>Accessible</h3><p>A shape on every light and ring, so colour is never the only clue; reduce motion, large touch targets, adjustable sound and optional haptics.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screens">
+      <div class="wrap">
+        <span class="eyebrow">Screens</span>
+        <h2>Cut glass in the dark.</h2>
+        <div class="strip" aria-label="Screenshots">
+          <figure><img src="shots/01_home.jpg" alt="Home: a round cut-glass window with twelve gemstones above the Play button" width="603" height="1311" loading="lazy"><figcaption>The round window.</figcaption></figure>
+          <figure><img src="shots/07_level12_mixing.jpg" alt="Level 12: a red beam lights its ring; green and blue have to meet in a cyan ring" width="603" height="1311" loading="lazy"><figcaption>Green and blue for a cyan ring.</figcaption></figure>
+          <figure><img src="shots/08_level12_win.jpg" alt="Level 12 solved: red and cyan light falls down the wall and three rubies lie under the board" width="603" height="1311" loading="lazy"><figcaption>Your light falls down the wall.</figcaption></figure>
+          <figure><img src="shots/06_levels.jpg" alt="The Ruby window: twelve panes, one for each level, three of them lit" width="603" height="1311" loading="lazy"><figcaption>Every level lights a pane.</figcaption></figure>
+          <figure><img src="shots/09_daily.jpg" alt="Daily: the month as a window, one pane a day" width="603" height="1311" loading="lazy"><figcaption>One board a day, the same for everyone.</figcaption></figure>
+          <figure><img src="shots/11_zen.jpg" alt="Zen: a round stained-glass window in orange and blue, its colours falling down the dark wall" width="603" height="1311" loading="lazy"><figcaption>Zen: your light turns to glass.</figcaption></figure>
+          <figure><img src="shots/12_achievements.jpg" alt="Awards: twenty-five cut-glass marks" width="603" height="1311" loading="lazy"><figcaption>25 awards.</figcaption></figure>
+        </div>
+        <p class="dim">Every stone, window and beam is drawn live by the game.</p>
+      </div>
+    </section>
+
+    <section id="daily">
+      <div class="wrap">
+        <span class="eyebrow">Daily Glimmer</span>
+        <h2>The same board as everyone, today only.</h2>
+        <p class="dim">Every calendar day has one medium-hard board, generated from the date so no server is involved. Solve it, keep your streak, and share a card that tells your friends how you did without telling them how.</p>
+        <pre class="share">Glimmer Path · Daily 22 Dec 2026
+Solved in 5 moves (par 5)
+3-day streak
+[link]</pre>
+        <p class="dim">Missing a day starts a new streak and costs nothing else. There is no streak insurance to buy, on purpose.</p>
+      </div>
+    </section>
+
+    <section id="premium">
+      <div class="wrap">
+        <span class="eyebrow">Glimmer Premium</span>
+        <h2>One unlock. Here is exactly what it does.</h2>
+        <div class="grid">
+          <div class="card"><h3><i class="dot y"></i>Unlimited hints and Reveals</h3><p>A hint snaps one mirror into place; a Reveal shows the solved board for a moment. Without Premium the first hint on every level is free, you hold up to three that refill over time, and an optional video, the daily Light Spin (a random prize) or a small hint pack adds more.</p></div>
+          <div class="card"><h3><i class="dot g"></i>Every ad disappears</h3><p>The short between-level ads and the optional ones, for good. Restore the purchase on any device from Settings.</p></div>
+          <div class="card"><h3><i class="dot b"></i>What it does not do</h3><p>It does not unlock levels, modes or the Daily board. Those are free for everyone, always — and the difficulty never looks at what anyone has spent.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="wrap">
+        <span class="eyebrow">Questions</span>
+        <h2>Short answers.</h2>
+        <details>
+          <summary>Is it really free to play all of it?</summary>
+          <p>Every level of the Journey and every Daily board: yes. Zen is the one mode with a door: a short video opens the next three windows, or a single purchase opens it for good. Premium is unlimited hints and Reveals, all of Zen, and no ads of any kind. The hint packs and the Starter Pack are there if you want them; nothing in the game requires them.</p>
+        </details>
+        <details>
+          <summary>Does it work on a plane?</summary>
+          <p>The Journey and the Daily: yes, they never need a connection. Zen does as well once you have bought it; without that it needs a connection for the video that opens it. Ads and purchases are the only things the game uses the network for.</p>
+        </details>
+        <details>
+          <summary>Is it safe for children?</summary>
+          <p>A general-audience game, not directed to children under 13. No chat, no user content, no links to social networks, and every ad is non-personalised with a general-audience content rating. The app collects nothing itself. The store listing's target audience is 13 and over.</p>
+        </details>
+        <details>
+          <summary>How are the levels made?</summary>
+          <p>The first 144 levels of the Journey are designed: each one has its place, its board shape and its difficulty, and was chosen from thousands of candidates. Later levels and the Daily board are built from a seed by laying out a solved board and scrambling the mirrors; Zen windows have a small maker of their own, on your phone. Either way, a full search proves that the board can be solved and that par is the fewest turns, and a test suite checks hundreds of boards on every build.</p>
+        </details>
+        <details>
+          <summary>Why is there an ad button at all?</summary>
+          <p>So that players who never pay can still get unlimited help in practice, and the game can stay free for everyone. Those videos never play unless you tap the button.</p>
+        </details>
+        <details>
+          <summary>Can I move my progress to a new phone?</summary>
+          <p>Not in version 1.0 — progress lives on your device because there is no account. Purchases restore from the store on any device.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="support">
+      <div class="wrap">
+        <span class="eyebrow">Support</span>
+        <h2>Questions, bugs, ideas.</h2>
+        <p>Email <a href="mailto:neuronnest.games@gmail.com">neuronnest.games@gmail.com</a> and include your device model and app version (Settings › About). Every message is read by the developer.</p>
+        <p class="dim">Privacy: the app stores your progress only on your device and collects nothing itself. Read the full <a href="privacy.html">privacy policy</a> (also in the app under Settings › Privacy).</p>
+        <p class="dim">Press: fact sheet, descriptions and assets in the press kit, available on request by email.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="links">
+        <a href="#promise">Promise</a>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="#support">Support</a>
+      </div>
+      <p>© 2026 NeuronNest Games. Glimmer Path is an independent game. Apple and the App Store are trademarks of Apple Inc. Google Play is a trademark of Google LLC.</p>
+    </div>
+  </footer>
+</body>
+</html>
